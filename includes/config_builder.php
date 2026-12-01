@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/submit_guard.php';
+
 function default_comments_timezone(): string
 {
     return 'UTC';
@@ -64,6 +66,7 @@ function build_config_php(array $d): string
     $lines[] = "    'post_titles' => " . export_config_array($d['post_titles'] ?? [], 1) . ',';
     $lines[] = "    'post_paths' => " . export_config_array($d['post_paths'] ?? [], 1) . ',';
     $lines[] = "    'post_base_url' => " . var_export($d['post_base_url'], true) . ',';
+    $lines[] = "    'submit_allowed_hosts' => " . export_config_array(normalize_submit_allowed_hosts($d['submit_allowed_hosts'] ?? null), 1) . ',';
     $lines[] = "    'author' => [";
     $lines[] = "        'name' => " . var_export($d['author_name'], true) . ',';
     $lines[] = "        'email' => " . var_export($d['author_email'], true) . ',';

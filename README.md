@@ -59,3 +59,17 @@ git remote add upstream https://github.com/kevquirk/purecomments.git
 ## License
 
 Same as upstream: see `LICENSE.md` (Pure Comments License v1.1). Attribution to Kev Quirk must remain.
+
+## Fork releases
+
+The `VERSION` file stays at upstream Pure Comments `1.8.4`. Fork releases are git tags (`v1.8.4-fedi`, `v1.8.4-fedi.1`, `v1.8.4-fedi.2`, and so on), not a bump of that file. Deploy a tag from this repository. Do not read `VERSION` as the fork release.
+
+### submit_allowed_hosts (v1.8.4-fedi.2)
+
+`POST /api/submit-comment` accepts a comment only when the `Origin` host is listed in `submit_allowed_hosts`. When `Origin` is absent, the host is taken from `Referer` instead. A present but unusable `Origin`, including the literal `null`, does not fall through to `Referer`. Anything else is HTTP 403. The default list is `alongtheray.com` and `www.alongtheray.com`. Saving Settings writes the key back into `config.php`, so a save does not drop a list that is already there. An install that has not set the key gets the default list.
+
+Comment reads (`GET /api/comments/<slug>`) and `POST /api/webmention` are not restricted by this list. Admin moderation and author replies go through the dashboard, not this endpoint, so they are not restricted either.
+
+The same request must include `page_path`. A missing `page_path`, or one whose last segment does not match `post_slug` after the same normalization `public/embed.js` uses (`derivePostSlugFromLocation()` then `normalizePostSlug()`), is rejected with HTTP 400. The comment is not stored.
+
+This is here because a client posted with a slug flattened from the full path. The comment landed on the wrong thread. The origin check and the path check run before the spam challenge and before the submit attempt is counted, so a rejected request does not use up the rate limit.

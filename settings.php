@@ -481,6 +481,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'spam_challenge_answer'   => $form['spam_challenge_answer'],
                 'spam_challenge_placeholder' => $form['spam_challenge_placeholder'],
                 'post_base_url'           => rtrim($form['post_base_url'], '/'),
+                'submit_allowed_hosts'    => normalize_submit_allowed_hosts($config['submit_allowed_hosts'] ?? null),
                 'author_name'             => $form['author_name'],
                 'author_email'            => $form['author_email'],
                 'author_avatar_url'       => $form['author_avatar_url'],

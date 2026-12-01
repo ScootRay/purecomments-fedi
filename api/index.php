@@ -15,6 +15,7 @@ if (!is_file(__DIR__ . '/../config.php')) {
 
 $config = require __DIR__ . '/../config.php';
 require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/submit_guard.php';
 require __DIR__ . '/../includes/parsedown.php';
 require __DIR__ . '/../includes/render.php';
 require __DIR__ . '/../includes/ses.php';
@@ -227,11 +228,11 @@ function handle_webmention_endpoint(array $config): void
 
 function handle_submit_comment(array $config): void
 {
-    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
-
-    if (is_submit_rate_limited($config, $ip)) {
-        respond_json(['error' => t('api.rate_limited')], 429);
+    if (!is_allowed_submit_origin($config)) {
+        respond_json(['error' => 'Forbidden'], 403);
     }
+
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
 
     $input = json_decode(file_get_contents('php://input'), true);
     if (!is_array($input)) {
@@ -239,6 +240,7 @@ function handle_submit_comment(array $config): void
     }
 
     $postSlug = isset($input['post_slug']) ? trim((string)$input['post_slug']) : '';
+    $pagePathInput = isset($input['page_path']) && is_string($input['page_path']) ? trim($input['page_path']) : '';
     $name = isset($input['name']) ? trim((string)$input['name']) : '';
     $email = isset($input['email']) ? trim((string)$input['email']) : '';
     $websiteInput = isset($input['website']) ? trim((string)$input['website']) : '';
@@ -247,15 +249,24 @@ function handle_submit_comment(array $config): void
     $honeypot = isset($input['trap_field']) ? trim((string)$input['trap_field']) : '';
     $challenge = isset($input['surname']) ? trim((string)$input['surname']) : '';
 
+    if (!validate_post_slug($postSlug)) {
+        respond_json(['error' => 'Validation failed'], 422);
+    }
+
+    $pagePathError = submit_page_path_error($pagePathInput, $postSlug);
+    if ($pagePathError !== null) {
+        respond_json(['error' => $pagePathError], 400);
+    }
+
+    if (is_submit_rate_limited($config, $ip)) {
+        respond_json(['error' => t('api.rate_limited')], 429);
+    }
+
     if ($honeypot !== '' || !is_valid_spam_challenge_answer($config, $challenge)) {
         respond_json(['error' => 'Validation failed'], 422);
     }
 
     register_submit_attempt($config, $ip);
-
-    if (!validate_post_slug($postSlug)) {
-        respond_json(['error' => 'Validation failed'], 422);
-    }
 
     if ($name === '' || mb_strlen($name) < 2 || mb_strlen($name) > 80) {
         respond_json(['error' => 'Validation failed'], 422);
@@ -281,12 +292,9 @@ function handle_submit_comment(array $config): void
         }
     }
 
-    $pagePathInput = isset($input['page_path']) && is_string($input['page_path']) ? trim($input['page_path']) : '';
-    if ($pagePathInput !== '') {
-        $sanitizedPath = sanitize_post_path($pagePathInput, $postSlug);
-        if ($sanitizedPath !== null) {
-            record_post_path($config, $postSlug, $sanitizedPath);
-        }
+    $sanitizedPath = sanitize_post_path($pagePathInput, $postSlug);
+    if ($sanitizedPath !== null) {
+        record_post_path($config, $postSlug, $sanitizedPath);
     }
 
     $parsedown = new Parsedown();

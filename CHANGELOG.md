@@ -1,6 +1,14 @@
 # Changelog
 
-This fork keeps Pure Comments 1.8.4 and its Fediverse / Bridgy support. The entries below are tags on this repository. They are not upstream Pure Comments releases.
+The `VERSION` file tracks upstream Pure Comments and stays at `1.8.4`. Fork releases are git tags. This fork keeps Pure Comments 1.8.4 and its Fediverse / Bridgy support. The entries below are tags on this repository. They are not upstream Pure Comments releases.
+
+## v1.8.4-fedi.2 (2026-11-30)
+
+- **`page_path` must match `post_slug`.** `POST /api/submit-comment` rejects a missing `page_path`, or one whose last segment does not match `post_slug` after the same normalization as `public/embed.js`, with HTTP 400. A client posted with a slug flattened from the full path, and the comment landed on the wrong thread. The comment is not stored. This check and the origin check below run before the spam challenge and before the submit attempt is counted, so a rejected request does not use up the rate limit.
+
+- **`submit_allowed_hosts`.** That same endpoint accepts a comment only when the `Origin` host is listed in `submit_allowed_hosts`. When `Origin` is absent, the host is taken from `Referer`. The default list is `alongtheray.com` and `www.alongtheray.com`. Anything else is HTTP 403. Comment reads, `POST /api/webmention`, and admin moderation and author replies are not restricted.
+
+- **Settings save keeps the key.** Saving Settings writes `submit_allowed_hosts` back into `config.php`, so a save does not drop it.
 
 ## v1.8.4-fedi.1 (2026-10-29)
 
